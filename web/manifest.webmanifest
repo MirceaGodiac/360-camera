@@ -1,0 +1,18 @@
+{
+  "name": "SphereSpin 360 Camera",
+  "short_name": "SphereSpin 360",
+  "description": "Gyro-guided swivel-chair 360° camera and Street View stitcher",
+  "start_url": "/capture",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#090d14",
+  "theme_color": "#090d14",
+  "icons": [
+    {
+      "src": "/shared/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070a10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+  <title>SphereSpin 360 — Capture</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--bg-0);
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* Setup Screen */
+    #setupScreen {
+      padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+      justify-content: space-between;
+      background: radial-gradient(circle at 50% 0%, #0d2137 0%, #070a10 62%);
+    }
+    .setup-hero {
+      text-align: center;
+      margin-top: 8px;
+    }
+    .setup-hero img {
+      width: 58px;
+      height: 58px;
+      margin-bottom: 10px;
+    }
+    .setup-hero h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+    .setup-hero p {
+      margin: 0;
+      color: var(--text-dim);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .setup-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin: 16px 0;
+      backdrop-filter: blur(14px);
+    }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+    .input-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .input-box:focus {
+      border-color: var(--accent);
+    }
+    .plan-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .plan-opt {
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .plan-opt.selected {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.12);
+    }
+    .plan-opt strong {
+      display: block;
+      font-size: 13.5px;
+    }
+    .plan-opt span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+    .tips-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 12px 0 4px;
+      padding: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .mode-tab {
+      border: none;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+      background: transparent;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: rgba(34, 211, 238, 0.16);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+    .floorplan-card {
+      background: rgba(7, 12, 22, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+    .spot-card {
+      background: rgba(14, 24, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .spot-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .spot-code-badge {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: rgba(34, 211, 238, 0.18);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.4);
+    }
+    .map-peek-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(4, 7, 13, 0.86);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      padding: 16px;
+      gap: 12px;
+    }
+    .map-peek-modal.open {
+      display: flex;
+    }
+
+    /* Camera Capture Screen */
+    #captureScreen {
+      background: #000;
+    }
+    #camVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #ghostOverlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      transition: opacity 0.2s ease;
+    }
+    #hudCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #flashLayer {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+
+    .hud-top {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: max(10px, env(safe-area-inset-top)) 12px 0;
+      pointer-events: none;
+    }
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .hud-chip-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .hud-btn {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+    }
+    .hud-btn.active {
+      border-color: var(--accent);
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.22);
+    }
+    .direction-banner {
+      align-self: center;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-bright);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .direction-banner.locked {
+      border-color: var(--accent-2);
+      color: #6ee7b7;
+    }
+
+    .hud-bottom {
+      position: relative;
+      z-index: 4;
+      margin-top: auto;
+      padding: 0 14px max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sim-bar {
+      display: none;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      gap: 8px;
+      flex-direction: column;
+      backdrop-filter: blur(12px);
+    }
+    .sim-bar.visible {
+      display: flex;
+    }
+    .sim-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .sim-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .radar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #radarCanvas {
+      width: 78px;
+      height: 78px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      backdrop-filter: blur(10px);
+    }
+    .shutter-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s ease;
+    }
+    .shutter-btn:active {
+      transform: scale(0.92);
+    }
+    .shutter-inner {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .right-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Processing & Viewer Screens */
+    #stitchScreen {
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 30%, #0d2034 0%, #070a10 70%);
+    }
+    .progress-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .progress-track {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 16px 0 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    #viewerScreen {
+      background: #000;
+    }
+    #viewerCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .viewer-hud-top {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .viewer-hud-top > * {
+      pointer-events: auto;
+    }
+    .viewer-hud-bottom {
+      position: absolute;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. Setup Screen -->
+  <section id="setupScreen" class="screen active">
+    <div>
+      <div class="setup-hero">
+        <img src="/shared/icon.svg" alt="SphereSpin 360">
+        <h1>SphereSpin 360°</h1>
+        <p>Sit on a swivel chair, follow the floating gyro dots, and your laptop stitches a seamless Street View 360° sphere.</p>
+      </div>
+
+      <div class="mode-tabs">
+        <button id="modeTourBtn" type="button" class="mode-tab active">🗺️ Office Tour (4 Aisles)</button>
+        <button id="modeSingleBtn" type="button" class="mode-tab">🌀 Single Spin</button>
+      </div>
+
+      <div id="tourSetupPanel">
+        <div class="floorplan-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding:0 4px;">
+            <span class="field-label" style="margin:0;">Tap Pin Where You Stand</span>
+            <span id="tourSpotProgressPill" class="pill live">0 / 10 spots</span>
+          </div>
+          <div id="mobileFloorplanWrap"></div>
+        </div>
+
+        <div id="mobileSpotCard" class="spot-card">
+          <div class="spot-header-row">
+            <div style="display:flex; align-items:center; gap:7px;">
+              <span id="mobileSpotCode" class="spot-code-badge">CH-1</span>
+              <strong id="mobileSpotStatus" style="font-size:12px; color:#6ee7b7;">Next Recommended</strong>
+            </div>
+            <span style="font-size:11px; color:#67e8f9;">↑ Face Hall North</span>
+          </div>
+          <p id="mobileSpotInstr" style="margin:4px 0 8px; font-size:12.5px; color:var(--text); line-height:1.42;"></p>
+          <div id="mobileSpotOffices" style="font-size:11px; color:var(--text-dim); margin-bottom:8px;"></div>
+          <label class="field-label" for="mobileSpotLabel">Spot Label (Saved to Tour Manifest)</label>
+          <input id="mobileSpotLabel" class="input-box" type="text" maxlength="70" style="padding:8px 10px; font-size:13px; margin-bottom:8px;">
+          <label class="field-label" for="mobileSpotNotes">Agent / Office Notes (Door numbers, landmarks)</label>
+          <div style="display:flex; gap:6px;">
+            <input id="mobileSpotNotes" class="input-box" type="text" placeholder="e.g. Offices 1A-1D, glass meeting room left" maxlength="160" style="padding:8px 10px; font-size:12.5px;">
+            <button id="saveMobileSpotBtn" type="button" class="btn" style="padding:8px 11px; font-size:12px; white-space:nowrap;">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <div id="singleSetupPanel" style="display:none; margin-bottom:14px;">
+          <label class="field-label" for="sessionTitle">Session Name</label>
+          <input id="sessionTitle" class="input-box" type="text" value="Room 360° Spin" maxlength="60">
+        </div>
+
+        <div>
+          <span class="field-label">Capture Plan</span>
+          <div id="planList" class="plan-grid"></div>
+        </div>
+      </div>
+
+      <div class="setup-card">
+        <span class="field-label">Swivel-Chair Tips for Zero Seams</span>
+        <ul class="tips-list">
+          <li>Hold the phone close to your face/chest axis so the lens pivots in place rather than swinging in a wide circle.</li>
+          <li>Let the auto-shutter fire when the dot turns emerald — it waits until rotation stops so photos stay razor sharp.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button id="startCaptureBtn" class="btn btn-primary" style="padding:14px 18px; font-size:15px;">
+        Start 360° Camera & Gyro
+      </button>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        <a href="/walk" class="btn btn-ghost" style="font-size:12px; color:#67e8f9;">
+          🚶 Open 3D Office Walker
+        </a>
+        <a href="/studio" class="btn btn-ghost" style="font-size:12px; color:var(--text-dim);">
+          Laptop Studio
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Guided Gyro Camera Screen -->
+  <section id="captureScreen" class="screen">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <img id="ghostOverlay" alt="">
+    <canvas id="hudCanvas"></canvas>
+    <div id="flashLayer"></div>
+
+    <div class="hud-top">
+      <div class="hud-bar">
+        <div class="hud-chip-group">
+          <button id="exitCaptureBtn" class="hud-btn">✕</button>
+          <span id="captureSpotPill" class="pill live" style="display:none;">📍 CH-1</span>
+          <span id="shotCountPill" class="pill live">0 / 12</span>
+          <span id="uploadPill" class="pill ok">Synced</span>
+        </div>
+        <div class="hud-chip-group">
+          <button id="mapPeekBtn" class="hud-btn" style="display:none;" title="Show Floor Plan">🗺️ Map</button>
+          <select id="lensSelect" class="hud-btn" style="display:none;"></select>
+          <button id="lockExposureBtn" class="hud-btn" title="Lock Exposure & Focus">AE Lock</button>
+          <button id="ghostBtn" class="hud-btn" title="Toggle previous frame ghost edge">Ghost</button>
+          <button id="muteBtn" class="hud-btn" title="Sound & Haptics">🔊</button>
+          <button id="simToggleBtn" class="hud-btn" title="Manual Gyro Simulator">Sim</button>
+        </div>
+      </div>
+      <div id="directionBanner" class="direction-banner">Point straight ahead & hold still for Shot 1</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="simBar" class="sim-bar">
+        <div class="sim-row">
+          <span style="min-width:52px;">Yaw <strong id="simYawVal">0°</strong></span>
+          <input id="simYaw" type="range" min="0" max="359" value="0">
+          <button id="simSnapNextBtn" class="hud-btn">Aim Next</button>
+        </div>
+        <div class="sim-row">
+          <span style="min-width:52px;">Pitch <strong id="simPitchVal">0°</strong></span>
+          <input id="simPitch" type="range" min="-88" max="88" value="0">
+          <span style="font-size:10px;">(No gyro detected? Use sliders)</span>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="radar-wrap">
+          <canvas id="radarCanvas" width="156" height="156"></canvas>
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <button id="zeroGyroBtn" class="hud-btn" style="padding:5px 9px; font-size:11px;">Zero Gyro</button>
+            <button id="undoShotBtn" class="hud-btn" style="padding:5px 9px; font-size:11px;" disabled>Undo</button>
+          </div>
+        </div>
+
+        <button id="manualShutterBtn" class="shutter-btn" title="Manual Capture">
+          <span class="shutter-inner"></span>
+        </button>
+
+        <div class="right-actions">
+          <button id="finishSpotNextBtn" class="btn btn-primary" style="display:none; padding:10px 11px; font-size:12px;" disabled>
+            Done → Next
+          </button>
+          <button id="stitchNowBtn" class="btn" style="padding:10px 12px; font-size:12px;" disabled>
+            Stitch 360°
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floor Plan Peek Modal during capture -->
+  <div id="mapPeekModal" class="map-peek-modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:15px;">Office 4-Aisle Floor Plan</strong>
+      <button id="closeMapPeekBtn" class="btn" style="padding:6px 12px; font-size:12px;">Close</button>
+    </div>
+    <div id="peekFloorplanWrap" class="floorplan-card" style="margin:0;"></div>
+  </div>
+
+  <!-- 3. Stitching Progress Screen -->
+  <section id="stitchScreen" class="screen">
+    <div class="progress-card">
+      <h2 style="margin:0 0 6px; font-size:20px;">Stitching on Laptop...</h2>
+      <p id="stitchStageMsg" style="margin:0; font-size:13px; color:var(--text-dim);">Preparing frames...</p>
+      <div class="progress-track">
+        <div id="stitchFill" class="progress-fill"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-dim);">
+        <span id="stitchStageTag">queued</span>
+        <strong id="stitchPct">0%</strong>
+      </div>
+      <div style="margin-top:16px;">
+        <button id="backToCaptureBtn" class="btn" style="font-size:12px;">Back to Camera</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Instant Mobile Street View 360° Viewer -->
+  <section id="viewerScreen" class="screen">
+    <canvas id="viewerCanvas"></canvas>
+    <div class="viewer-hud-top">
+      <button id="viewerNewSpinBtn" class="hud-btn">← New Spin</button>
+      <span id="viewerStatsPill" class="pill ok">360° Ready</span>
+    </div>
+    <div class="viewer-hud-bottom">
+      <button id="magicWindowBtn" class="hud-btn">🧭 Magic Window</button>
+      <button id="modeCycleBtn" class="hud-btn">🌐 Street View</button>
+      <button id="viewerNextSpotBtn" class="btn btn-primary" style="display:none; padding:7px 12px; font-size:12px;">
+        🗺️ Next Spot
+      </button>
+      <a id="downloadPanoBtn" class="btn btn-primary" href="#" download style="padding:7px 14px; font-size:12px;">
+        Save 360° JPEG
+      </a>
+    </div>
+  </section>
+
+  <script type="module" src="/capture-assets/app.js"></script>
+</body>
+</html>

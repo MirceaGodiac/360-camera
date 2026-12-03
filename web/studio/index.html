@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+  <title>SphereSpin 360 — Studio</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      height: 100vh;
+    }
+
+    @media (max-width: 920px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .sidebar {
+        max-height: 44vh;
+      }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-1);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 16px;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-left img {
+      width: 34px;
+      height: 34px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand small {
+      display: block;
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .qr-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .qr-box svg {
+      width: 170px;
+      height: 170px;
+      display: block;
+    }
+    .url-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      word-break: break-all;
+      color: #67e8f9;
+      margin-bottom: 8px;
+    }
+    .connect-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .session-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .session-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .session-item.active {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.09);
+    }
+    .session-meta {
+      min-width: 0;
+    }
+    .session-meta strong {
+      display: block;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .session-meta span {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* Main Workspace */
+    .main-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #0d1a2c 0%, #06090e 70%);
+    }
+
+    .stage-panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 22px 26px;
+      gap: 18px;
+    }
+    .stage-panel.active {
+      display: flex;
+    }
+
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .stage-header h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+
+    /* Capture + Radar Grid */
+    .capture-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      .capture-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .radar-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #studioRadar {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.08), rgba(0, 0, 0, 0.35));
+      border: 1px solid var(--border);
+    }
+
+    .shot-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+    }
+    .shot-card {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000;
+      aspect-ratio: 3/4;
+    }
+    .shot-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .shot-badge {
+      position: absolute;
+      bottom: 5px;
+      left: 5px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #e2e8f0;
+      font-size: 10px;
+      font-family: var(--mono);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .shot-del {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fca5a5;
+      cursor: pointer;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-dim);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.08);
+      color: var(--text);
+    }
+
+    .settings-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .setting-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+    .setting-field select {
+      background: var(--bg-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+    }
+
+    /* Stitching Progress */
+    .stitch-center {
+      margin: auto;
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      text-align: center;
+    }
+    .progress-track {
+      height: 12px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 18px 0 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+    .stage-steps {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 16px;
+    }
+
+    /* 360 Street View Stage */
+    #viewerPanel {
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    #studioViewerCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .viewer-topbar {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .viewer-topbar > * {
+      pointer-events: auto;
+    }
+    .glass-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      backdrop-filter: blur(12px);
+    }
+
+    .viewer-dock {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 12px;
+      backdrop-filter: blur(14px);
+      max-width: calc(100% - 28px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .diag-drawer {
+      position: absolute;
+      top: 64px;
+      right: 16px;
+      width: 340px;
+      max-height: calc(100% - 140px);
+      overflow-y: auto;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(16px);
+      display: none;
+      z-index: 5;
+    }
+    .diag-drawer.open {
+      display: block;
+    }
+    .diag-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .diag-stat {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .diag-stat small {
+      display: block;
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+    .diag-stat strong {
+      font-size: 14px;
+      font-family: var(--mono);
+    }
+    .gain-row {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-family: var(--mono);
+      margin-bottom: 4px;
+    }
+    .gain-bars {
+      display: flex;
+      gap: 3px;
+      height: 6px;
+    }
+    .gain-bars span {
+      height: 100%;
+      border-radius: 3px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    /* Office Tour Floor Plan & Walkthrough */
+    .tour-layout {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1180px) {
+      .tour-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .tour-board {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .insp-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--text);
+      font-size: 12.5px;
+      margin-bottom: 10px;
+    }
+    .walk-bar {
+      position: absolute;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      background: var(--glass-strong);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 14px;
+      padding: 7px 11px;
+      backdrop-filter: blur(14px);
+      max-width: calc(100% - 28px);
+      z-index: 4;
+    }
+    .walk-bar.visible {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <img src="/shared/icon.svg" alt="SphereSpin 360">
+          <div>
+            <h1>SphereSpin 360°</h1>
+            <small>Laptop Companion Studio</small>
+          </div>
+        </div>
+        <span id="wsBadge" class="pill">Connecting</span>
+      </div>
+
+      <!-- Connect Phone Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>Connect Your Phone</span>
+          <span id="adbBadge" class="pill">USB: Checking</span>
+        </div>
+        <div id="qrBox" class="qr-box"></div>
+        <select id="ipSelect" style="display:none; width:100%; margin-bottom:7px; padding:6px 8px; border-radius:8px; background:var(--bg-2); color:var(--text); border:1px solid var(--border); font-size:11.5px; font-family:var(--mono);"></select>
+        <div id="captureUrlText" class="url-chip">Loading LAN URL...</div>
+        <div class="connect-actions">
+          <button id="copyUrlBtn" class="btn" style="font-size:11.5px; padding:7px 8px;">Copy HTTPS Link</button>
+          <a href="/api/ca.crt" class="btn" style="font-size:11.5px; padding:7px 8px;">Trust CA Cert</a>
+          <button id="adbReverseBtn" class="btn" style="grid-column:span 2; font-size:11.5px; padding:7px 8px;">
+            🔌 Connect Android over USB (ADB)
+          </button>
+        </div>
+        <div id="adbHint" style="font-size:11px; color:var(--text-dim); margin-top:7px; line-height:1.4;">
+          On Wi-Fi HTTPS, tap "Advanced → Proceed" once to allow camera + gyro access.
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+        <button id="openTourBtn" class="btn" style="justify-content:space-between; border-color:rgba(34,211,238,0.4); background:rgba(34,211,238,0.08); font-size:12px;">
+          <span>🗺️ Office Tour</span>
+          <span id="tourProgressPill" class="pill live">0/10</span>
+        </button>
+        <a href="/walk" class="btn btn-primary" style="font-size:12px; padding:8px 11px;" title="Open 3D Google Street View Office Walker">
+          🚶 3D Walk
+        </a>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button id="newSessionBtn" class="btn btn-primary" style="font-size:12px;">+ New Spin</button>
+        <button id="demoBtn" class="btn" style="font-size:12px;">✨ Try 360° Demo</button>
+      </div>
+      <label class="btn" style="font-size:12px; cursor:pointer;">
+        📁 Upload Photos Folder
+        <input id="folderInput" type="file" accept="image/*" multiple style="display:none;">
+      </label>
+
+      <!-- Sessions Gallery -->
+      <div class="card" style="flex:1; min-height:140px;">
+        <div class="card-title">
+          <span>360° Sessions</span>
+          <span id="sessionCountBadge">0</span>
+        </div>
+        <div id="sessionList" class="session-list"></div>
+      </div>
+    </aside>
+
+    <!-- Main Stage -->
+    <main class="main-stage">
+      <!-- 0. 4-Aisle Office Tour Floor Plan Panel -->
+      <section id="tourPanel" class="stage-panel">
+        <div class="stage-header">
+          <div>
+            <h2 id="tourTitle">Office Floor — Central Hall + 4 Aisles</h2>
+            <span id="tourSummarySubtitle" style="font-size:12.5px; color:var(--text-dim);">
+              10 linked 360° stops covering 24 offices • Shot 1 faces Building North ↑
+            </span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a id="tourWalkLink" class="btn btn-primary" href="/walk" style="font-size:12px;">🚶 3D Street View Walker</a>
+            <button id="tourAutoAlignBtn" class="btn" style="font-size:12px;">🧭 Auto-Align Headings</button>
+            <button id="tourStitchAllBtn" class="btn" style="font-size:12px;">⚡ Stitch All Captured</button>
+            <a id="tourManifestBtn" class="btn" href="#" download style="font-size:12px;">📄 tour_manifest.json</a>
+            <a id="tourBundleBtn" class="btn" href="#" download style="font-size:12px;">📦 North-Aligned Bundle (.zip)</a>
+            <button id="addSpotBtn" class="btn" style="font-size:12px;">+ Add Custom Spot</button>
+          </div>
+        </div>
+
+        <div class="tour-layout">
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="tour-board">
+              <div id="studioFloorplanWrap"></div>
+            </div>
+            <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <strong style="font-size:13px;">Future-Agent Integration Manifest</strong>
+                <div style="font-size:11.5px; color:var(--text-dim); margin-top:2px;">
+                  Schema <code style="color:#67e8f9;">sphere360.tour.v1</code> synced live on disk with metric poses, office tags, and walk-graph bearings.
+                </div>
+              </div>
+              <span id="agentPathChip" class="url-chip" style="margin:0;">data/tours/office_4_aisles_main/tour_manifest.json</span>
+            </div>
+          </div>
+
+          <aside id="spotInspectorCard" class="card" style="display:flex; flex-direction:column; gap:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span id="inspCodeBadge" class="pill live" style="font-family:var(--mono); font-weight:800;">CH-1</span>
+                <span id="inspSpotId" style="font-family:var(--mono); font-size:11px; color:var(--text-dim);">central_hall_1</span>
+              </div>
+              <span id="inspStatusPill" class="pill">pending</span>
+            </div>
+
+            <p id="inspInstr" style="font-size:12px; color:var(--text-dim); line-height:1.45; margin:4px 0 8px;"></p>
+            <div id="inspOffices" style="font-size:11.5px; color:#67e8f9; margin-bottom:8px;"></div>
+
+            <label style="font-size:10.5px; color:var(--text-dim); text-transform:uppercase; font-weight:700;">Spot Label</label>
+            <input id="inspLabel" class="insp-input" type="text" maxlength="80">
+
+            <label style="font-size:10.5px; color:var(--text-dim); text-transform:uppercase; font-weight:700;">Agent / Landmark Notes</label>
+            <input id="inspNotes" class="insp-input" type="text" placeholder="Door numbers, glass room, printer..." maxlength="200">
+
+            <label style="font-size:10.5px; color:var(--text-dim); text-transform:uppercase; font-weight:700;">Fine North Offset (deg)</label>
+            <div style="display:flex; gap:6px; margin-bottom:10px;">
+              <input id="inspNorthOffset" class="insp-input" type="number" step="1" min="-180" max="360" value="0" style="margin:0;">
+              <button id="inspSaveBtn" class="btn" style="padding:7px 12px; font-size:12px; white-space:nowrap;">Save Spot</button>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px;">
+              <button id="inspQrBtn" class="btn" style="font-size:11.5px; padding:8px;">📱 Show Spot QR</button>
+              <button id="inspOpenSessionBtn" class="btn btn-primary" style="font-size:11.5px; padding:8px;">👁️ Open 360° / Shots</button>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:10px; margin-bottom:8px;">
+              <div style="font-size:10.5px; color:var(--text-dim); text-transform:uppercase; font-weight:700; margin-bottom:6px;">
+                Link Existing Session to This Spot
+              </div>
+              <div style="display:flex; gap:6px;">
+                <select id="inspLinkSessionSelect" class="insp-input" style="margin:0;"></select>
+                <button id="inspLinkSessionBtn" class="btn" style="padding:7px 10px; font-size:11.5px;">Link</button>
+                <button id="inspUnlinkBtn" class="btn btn-danger" style="padding:7px 9px; font-size:11.5px;" title="Unlink session">✕</button>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:10px;">
+              <div style="font-size:10.5px; color:var(--text-dim); text-transform:uppercase; font-weight:700; margin-bottom:6px;">
+                Connected Walk Neighbors
+              </div>
+              <div id="inspLinks" style="display:flex; flex-direction:column; gap:5px; font-size:11.5px;"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 1. Welcome / Empty Panel -->
+      <section id="welcomePanel" class="stage-panel active" style="justify-content:center; align-items:center; text-align:center;">
+        <img src="/shared/icon.svg" alt="" style="width:74px; height:74px; margin-bottom:6px;">
+        <h2 style="margin:0; font-size:26px;">Sit on a Swivel Chair. Spin. View in 360°.</h2>
+        <p style="max-width:520px; color:var(--text-dim); font-size:14px; line-height:1.55; margin:4px 0 10px;">
+          Scan the QR code on the left with your phone to launch the gyro-guided capture app, or try our instant synthetic 3D room demo to test the bundle adjuster, cyclic exposure matcher, periodic GraphCut seams, and Street View WebGL viewer.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+          <button id="welcomeDemoBtn" class="btn btn-primary" style="padding:12px 20px;">
+            ✨ Generate & Stitch 360° Demo
+          </button>
+          <button id="welcomeNewBtn" class="btn" style="padding:12px 20px;">
+            + Create New Capture Session
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Capturing / Photo Review & Stitch Panel -->
+      <section id="capturePanel" class="stage-panel">
+        <div class="stage-header">
+          <div>
+            <h2 id="capTitle">Session</h2>
+            <span id="capSubtitle" style="font-size:12.5px; color:var(--text-dim);">0 shots captured</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a id="openPhoneLink" class="btn" href="/capture" target="_blank" style="font-size:12px;">
+              Open Capture Page Here
+            </a>
+            <button id="deleteSessionBtn" class="btn btn-danger" style="font-size:12px;">Delete Session</button>
+          </div>
+        </div>
+
+        <div class="capture-grid">
+          <div class="card radar-panel">
+            <div class="card-title" style="width:100%; margin-bottom:2px;">
+              <span>Live Phone Gyro Radar</span>
+              <span id="livePoseText" style="font-family:var(--mono);">0° / 0°</span>
+            </div>
+            <canvas id="studioRadar" width="420" height="420"></canvas>
+            <div style="font-size:11.5px; color:var(--text-dim); text-align:center;">
+              Green dots = captured shots.<br>Cyan cone = live phone aim.
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div id="dropzone" class="dropzone">
+              Drag & drop photos here (or use <strong>Upload Photos Folder</strong>) to stitch any camera batch — even without gyro data.
+            </div>
+            <div id="shotGrid" class="shot-grid"></div>
+          </div>
+        </div>
+
+        <div class="settings-bar">
+          <label class="setting-field">
+            Output Quality
+            <select id="cfgQuality">
+              <option value="fast">Fast (2048×1024)</option>
+              <option value="high">High (4096×2048)</option>
+              <option value="ultra" selected>Ultra (8192×4096)</option>
+              <option value="master">Master (12288×6144)</option>
+            </select>
+          </label>
+          <label class="setting-field">
+            Stitching Engine
+            <select id="cfgEngine">
+              <option value="sphere-pro" selected>SpherePro (Elastic + Flow + CUDA)</option>
+              <option value="opencv-stitcher">OpenCV Stitcher</option>
+              <option value="hugin" id="huginOption">Hugin + Enblend</option>
+            </select>
+          </label>
+          <label class="setting-field">
+            Zenith / Nadir Caps
+            <select id="cfgPolar">
+              <option value="smooth" selected>Smooth Polar Fill</option>
+              <option value="raw">Raw Black Caps</option>
+            </select>
+          </label>
+          <label class="setting-field">
+            Seam Finder
+            <select id="cfgSeam">
+              <option value="graphcut" selected>GraphCut (Color+Grad)</option>
+              <option value="dp">DP Seam</option>
+              <option value="voronoi">Voronoi Distance</option>
+            </select>
+          </label>
+          <label class="setting-field">
+            Knee Trim (1-Ring)
+            <select id="cfgBottomTrim">
+              <option value="0">0% (Off)</option>
+              <option value="6" selected>Auto 6%</option>
+              <option value="10">10% (Wide)</option>
+            </select>
+          </label>
+          <label class="setting-field" style="flex-direction:row; align-items:center; gap:6px; padding-bottom:6px;">
+            <input id="cfgParallax" type="checkbox" checked> Parallax Elastic + Flow
+          </label>
+          <label class="setting-field" style="flex-direction:row; align-items:center; gap:6px; padding-bottom:6px;">
+            <input id="cfgHorizon" type="checkbox" checked> Horizon Lock
+          </label>
+          <label class="setting-field" style="flex-direction:row; align-items:center; gap:6px; padding-bottom:6px;">
+            <input id="cfgVignette" type="checkbox" checked> Vignette Fix
+          </label>
+          <button id="stitchBtn" class="btn btn-primary" style="margin-left:auto; padding:11px 22px; font-size:14px;">
+            🚀 Stitch 360° Panorama
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Stitching Progress Panel -->
+      <section id="progressPanel" class="stage-panel">
+        <div class="stitch-center">
+          <h2 style="margin:0 0 6px;">Stitching Seamless 360° Sphere</h2>
+          <p id="progMsg" style="margin:0; font-size:13.5px; color:var(--text-dim);">Initializing...</p>
+          <div class="progress-track">
+            <div id="progFill" class="progress-fill"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12.5px; color:var(--text-dim);">
+            <span id="progStage">queued</span>
+            <strong id="progPct">0%</strong>
+          </div>
+          <div id="stageSteps" class="stage-steps"></div>
+        </div>
+      </section>
+
+      <!-- 4. Fullscreen Street View 360° Viewer Panel -->
+      <section id="viewerPanel" class="stage-panel">
+        <canvas id="studioViewerCanvas"></canvas>
+
+        <div class="viewer-topbar">
+          <div class="glass-group">
+            <strong id="viewerTitle" style="font-size:14px;">360° Panorama</strong>
+            <span id="viewerQuickBadge" class="pill ok">GPano XMP</span>
+          </div>
+          <div class="glass-group">
+            <button id="toggleDiagBtn" class="btn" style="padding:6px 11px; font-size:12px;">📊 Diagnostics</button>
+            <button id="reStitchViewBtn" class="btn" style="padding:6px 11px; font-size:12px;">⚙ Shots & Re-Stitch</button>
+          </div>
+        </div>
+
+        <aside id="diagDrawer" class="diag-drawer">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:14px;">Pipeline Diagnostics</strong>
+            <button id="closeDiagBtn" class="btn btn-ghost" style="padding:4px 8px;">✕</button>
+          </div>
+          <div id="diagContent"></div>
+        </aside>
+
+        <div id="tourWalkBar" class="walk-bar"></div>
+
+        <div class="viewer-dock">
+          <button data-mode="rectilinear" class="btn mode-btn btn-primary" style="padding:7px 12px; font-size:12px;">🌐 Street View</button>
+          <button data-mode="little-planet" class="btn mode-btn" style="padding:7px 12px; font-size:12px;">🪐 Little Planet</button>
+          <button data-mode="equirectangular" class="btn mode-btn" style="padding:7px 12px; font-size:12px;">🗺️ Flat 2:1</button>
+          <div style="width:1px; height:22px; background:var(--border);"></div>
+          <button id="seamToggleBtn" class="btn" style="padding:7px 12px; font-size:12px;">✂️ Seam Inspector</button>
+          <button id="autoSpinBtn" class="btn" style="padding:7px 12px; font-size:12px;">↻ Auto-Spin</button>
+          <button id="fullscreenBtn" class="btn" style="padding:7px 12px; font-size:12px;">⛶ Fullscreen</button>
+          <a id="studioDownloadBtn" class="btn btn-primary" href="#" download style="padding:7px 14px; font-size:12px;">
+            ⬇ Download 360° JPEG
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add Custom Spot Modal -->
+  <div id="spotModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin:0 0 12px;">Add Custom Capture Spot</h3>
+      <label style="display:block; font-size:11.5px; color:var(--text-dim); margin-bottom:4px;">Code (e.g. CH-3 or A1-3)</label>
+      <input id="spotModalCode" type="text" value="CH-3" class="insp-input">
+      <label style="display:block; font-size:11.5px; color:var(--text-dim); margin-bottom:4px;">Label</label>
+      <input id="spotModalLabel" type="text" value="Extra Hallway Spot" class="insp-input">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:block; font-size:11px; color:var(--text-dim); margin-bottom:4px;">Map X (0.05–0.95)</label>
+          <input id="spotModalX" type="number" step="0.02" min="0.05" max="0.95" value="0.50" class="insp-input">
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; color:var(--text-dim); margin-bottom:4px;">Map Y (0.05–0.95)</label>
+          <input id="spotModalY" type="number" step="0.02" min="0.05" max="0.95" value="0.50" class="insp-input">
+        </div>
+      </div>
+      <label style="display:block; font-size:11.5px; color:var(--text-dim); margin-bottom:4px;">Connect To Neighbor Spot</label>
+      <select id="spotModalConnect" class="insp-input"></select>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button id="spotModalCancel" class="btn">Cancel</button>
+        <button id="spotModalCreate" class="btn btn-primary">Add Spot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Session Modal -->
+  <div id="newModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin:0 0 12px;">Create New 360° Session</h3>
+      <label style="display:block; font-size:11.5px; color:var(--text-dim); margin-bottom:4px;">Title</label>
+      <input id="modalTitle" type="text" value="Living Room 360°" style="width:100%; padding:9px 11px; border-radius:9px; border:1px solid var(--border); background:var(--bg-2); color:var(--text); margin-bottom:12px;">
+      <label style="display:block; font-size:11.5px; color:var(--text-dim); margin-bottom:4px;">Capture Plan</label>
+      <select id="modalPlan" style="width:100%; padding:9px 11px; border-radius:9px; border:1px solid var(--border); background:var(--bg-2); color:var(--text); margin-bottom:16px;"></select>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button id="modalCancel" class="btn">Cancel</button>
+        <button id="modalCreate" class="btn btn-primary">Create Session</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/studio-assets/app.js"></script>
+</body>
+</html>

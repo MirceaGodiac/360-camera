@@ -1,0 +1,18 @@
+# Runtime capture data, personal photos, tours, and local TLS certs
+data/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Archives & OS clutter
+*.zip
+.DS_Store
+Thumbs.db

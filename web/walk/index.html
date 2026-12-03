@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+  <title>SphereSpin 360 — Street View 3D Office Walker</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04070d;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #walkCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #walkCanvas:active {
+      cursor: grabbing;
+    }
+    #floorOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    /* 3D Floor Hotspot Chevrons */
+    .floor-chevron {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: filter 0.12s ease;
+    }
+    .floor-chevron-disc {
+      width: 68px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(10, 18, 32, 0.72);
+      border: 2px solid rgba(34, 211, 238, 0.85);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.42), inset 0 0 14px rgba(34, 211, 238, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: perspective(180px) rotateX(58deg);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .floor-chevron:hover .floor-chevron-disc,
+    .floor-chevron.locked .floor-chevron-disc {
+      background: rgba(16, 185, 129, 0.34);
+      border-color: #6ee7b7;
+      transform: perspective(180px) rotateX(54deg) scale(1.14);
+    }
+    .floor-chevron.disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .floor-chevron-arrow {
+      width: 24px;
+      height: 24px;
+      fill: #e0f2fe;
+    }
+    .floor-chevron-label {
+      background: rgba(7, 11, 20, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Street View Floor Pancake Hover Cursor */
+    #floorPancake {
+      position: fixed;
+      width: 74px;
+      height: 40px;
+      transform: translate(-50%, -50%) perspective(220px) rotateX(56deg);
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.9);
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.36), rgba(34, 211, 238, 0.08));
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+    #floorPancakeArrow {
+      width: 22px;
+      height: 22px;
+      fill: #ffffff;
+    }
+
+    /* HUD Layers */
+    .hud-top {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .hud-top > * {
+      pointer-events: auto;
+    }
+    .hud-card {
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .compass-ring {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      background: rgba(7, 13, 24, 0.85);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #compassNeedle {
+      position: absolute;
+      inset: 3px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      transition: transform 0.06s linear;
+    }
+    #compassNeedle::before {
+      content: "";
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 13px solid #22d3ee;
+    }
+
+    /* Minimap Bottom Left */
+    .minimap-shell {
+      position: fixed;
+      left: 14px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      width: min(370px, calc(100vw - 28px));
+      background: var(--glass-strong);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 16px;
+      padding: 8px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      z-index: 5;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .minimap-shell.collapsed {
+      width: auto;
+      padding: 7px 11px;
+    }
+    .minimap-shell.collapsed #walkMinimapWrap {
+      display: none;
+    }
+
+    /* Quick Walk Pill Bar (bottom center/right) */
+    .quick-walk-bar {
+      position: fixed;
+      right: 14px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: calc(100vw - 410px);
+      z-index: 5;
+    }
+    @media (max-width: 820px) {
+      .quick-walk-bar {
+        display: none;
+      }
+    }
+
+    /* Calibration Drawer */
+    .cal-drawer {
+      position: fixed;
+      top: 74px;
+      right: 14px;
+      width: min(330px, calc(100vw - 28px));
+      background: var(--glass-strong);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 6;
+    }
+    .cal-drawer.open {
+      display: flex;
+    }
+
+    .keys-hint {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    @media (max-width: 1080px) {
+      .keys-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="walkCanvas"></canvas>
+  <div id="floorOverlay"></div>
+  <div id="floorPancake">
+    <svg id="floorPancakeArrow" viewBox="0 0 24 24">
+      <path d="M12 4l-7 8h4.5v8h5v-8H19l-7-8z"/>
+    </svg>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="hud-card">
+      <a href="/studio" class="btn" style="padding:6px 10px; font-size:12px;">← Studio</a>
+      <div>
+        <div style="display:flex; align-items:center; gap:7px;">
+          <span id="walkSpotCode" class="pill live" style="font-family:var(--mono); font-weight:800;">CH-1</span>
+          <strong id="walkSpotTitle" style="font-size:13.5px;">Loading Office Tour...</strong>
+        </div>
+        <div id="walkOfficesMeta" style="font-size:11px; color:var(--text-dim); margin-top:2px;"></div>
+      </div>
+    </div>
+
+    <div class="hud-card">
+      <div class="compass-ring" title="Building North Compass">
+        <div id="compassNeedle"></div>
+      </div>
+      <div style="font-family:var(--mono); font-size:12px; min-width:56px;">
+        <strong id="walkHeadingVal">0° N</strong>
+        <div style="font-size:10px; color:var(--text-dim);" id="walkStitchedCount">0/10 ready</div>
+      </div>
+      <button id="walkAutoAlignBtn" class="btn btn-primary" style="padding:7px 11px; font-size:12px;">✨ Auto-Align</button>
+      <button id="walkCalToggleBtn" class="btn" style="padding:7px 11px; font-size:12px;">🧭 Calibrate</button>
+      <button id="walkFullscreenBtn" class="btn" style="padding:7px 10px; font-size:12px;">⛶</button>
+    </div>
+  </div>
+
+  <!-- Calibration Drawer -->
+  <aside id="calDrawer" class="cal-drawer">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:13.5px;">360° Heading Calibration</strong>
+      <button id="calCloseBtn" class="btn btn-ghost" style="padding:4px 8px;">✕</button>
+    </div>
+    <p style="margin:0; font-size:11.5px; color:var(--text-dim); line-height:1.45;">
+      Face straight down Central Hall (<strong>Building North ↑</strong>), then click <em>Set View = North</em> or run <em>Auto-Align All</em> to sync every spot via shared SIFT landmarks + ceiling axis.
+    </p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+      <button id="calSetNorthBtn" class="btn" style="font-size:11.5px; padding:8px;">🎯 Set View = North ↑</button>
+      <button id="calSetAndAlignBtn" class="btn btn-primary" style="font-size:11.5px; padding:8px;">✨ Set North & Align All</button>
+    </div>
+    <div>
+      <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-dim); margin-bottom:4px;">
+        <span>North Offset (moves floor arrows live)</span>
+        <strong id="calOffsetLabel" style="font-family:var(--mono); color:#67e8f9;">0.0°</strong>
+      </div>
+      <input id="calOffsetSlider" type="range" min="0" max="359.5" step="0.5" value="0" style="width:100%; accent-color:#22d3ee;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px;">
+        <span id="calStatusMsg" style="font-size:11px; color:#6ee7b7;"></span>
+        <button id="calSaveOffsetBtn" class="btn" style="padding:6px 12px; font-size:11.5px;">Save Offset</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Interactive Office Minimap -->
+  <div id="minimapShell" class="minimap-shell">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding:0 4px;">
+      <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-dim);">
+        4-Aisle Floor Plan (Click Any Green Pin)
+      </span>
+      <button id="toggleMinimapBtn" class="btn btn-ghost" style="padding:2px 8px; font-size:11px;">Hide (M)</button>
+    </div>
+    <div id="walkMinimapWrap"></div>
+  </div>
+
+  <!-- Quick Neighbor Step Pills -->
+  <div id="quickWalkBar" class="quick-walk-bar"></div>
+
+  <div class="keys-hint">Drag: Look • Wheel: Zoom • Click floor chevron: Walk • W / ↑: Step Forward • M: Minimap</div>
+
+  <script type="module" src="/walk-assets/app.js"></script>
+</body>
+</html>

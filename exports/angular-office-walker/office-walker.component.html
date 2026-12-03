@@ -1,0 +1,79 @@
+<div #hostContainer class="ow-host">
+  <canvas #walkCanvas class="ow-canvas"></canvas>
+  <div #floorOverlay class="ow-floor-overlay"></div>
+
+  <div #floorPancake class="ow-floor-pancake">
+    <svg #floorPancakeArrow class="ow-floor-pancake-arrow" viewBox="0 0 24 24">
+      <path d="M12 4l-7 8h4.5v8h5v-8H19l-7-8z" />
+    </svg>
+  </div>
+
+  <!-- Top Info & Compass Bar -->
+  <div class="ow-hud-top">
+    <div class="ow-card">
+      <div class="ow-title-row">
+        <span class="ow-code-pill">{{ currentNode?.code || '...' }}</span>
+        <strong class="ow-title">{{ currentNode?.label || 'Loading Office Tour...' }}</strong>
+      </div>
+      <div class="ow-offices-row" *ngIf="currentNode?.nearby_offices?.length">
+        <button
+          type="button"
+          class="ow-office-chip"
+          *ngFor="let office of currentNode!.nearby_offices"
+          (click)="onOfficeChipClick(office)"
+        >
+          Office {{ office }}
+        </button>
+      </div>
+    </div>
+
+    <div class="ow-card" *ngIf="showCompass">
+      <div class="ow-compass-ring" title="Building North Compass">
+        <div #compassNeedle class="ow-compass-needle"></div>
+      </div>
+      <div class="ow-heading-meta">
+        <strong #headingText>0° N</strong>
+        <small *ngIf="activeManifest">
+          {{ activeManifest.summary.stitched_spots }}/{{ activeManifest.summary.total_spots }} ready
+        </small>
+      </div>
+      <button type="button" class="ow-btn" (click)="toggleFullscreen()" title="Toggle Fullscreen">
+        ⛶
+      </button>
+    </div>
+  </div>
+
+  <!-- Error banner if manifest fetch failed -->
+  <div class="ow-error-banner" *ngIf="loadingError">
+    {{ loadingError }}
+  </div>
+
+  <!-- Interactive 4-Aisle Minimap -->
+  <div
+    class="ow-minimap-shell"
+    *ngIf="showMinimap && activeManifest"
+    [class.collapsed]="minimapCollapsed"
+  >
+    <div class="ow-minimap-header">
+      <span>4-Aisle Floor Plan</span>
+      <button type="button" class="ow-btn-ghost" (click)="toggleMinimap()">
+        {{ minimapCollapsed ? 'Map (M)' : 'Hide (M)' }}
+      </button>
+    </div>
+    <div #minimapWrap class="ow-minimap-wrap" [hidden]="minimapCollapsed"></div>
+  </div>
+
+  <!-- Quick Neighbor Walk Buttons -->
+  <div class="ow-quick-bar" *ngIf="showQuickNav && neighborButtons.length">
+    <button
+      type="button"
+      class="ow-btn"
+      *ngFor="let item of neighborButtons"
+      [disabled]="!item.ready"
+      [title]="item.neighbor.label"
+      (click)="onQuickNeighborClick(item)"
+    >
+      → {{ item.neighbor.code }} ({{ item.link.bearing_deg | number: '1.0-0' }}°)
+    </button>
+  </div>
+</div>
